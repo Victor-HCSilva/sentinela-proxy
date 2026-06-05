@@ -32,6 +32,9 @@ class NetworkCore(ctk.CTkFrame):
         self.whitelist = set()
         self.blacklist = set()
 
+        self.pending_flows = {}  # flow_id -> flow_object
+        self.intercept_all = False
+
         self.load_configs()
 
     # =========================
@@ -95,12 +98,18 @@ class NetworkCore(ctk.CTkFrame):
                 size=len(content),
                 headers=str(flow.request.headers),
                 payload=payload,
+                flow_id=flow.id if self.intercept_all else None,
+                is_intercepted=self.intercept_all,
             )
 
             db.add(log)
             db.commit()
 
             self.stats["total"] += 1
+
+            if self.intercept_all:
+                self.pending_flows[flow.id] = flow
+                flow.intercept()
 
         except Exception as e:
             db.rollback()
@@ -112,6 +121,41 @@ class NetworkCore(ctk.CTkFrame):
         # Blacklist (persistente)
         if host in self.blacklist:
             flow.kill()
+
+    def resume_flow(self, flow_id, headers, body):
+        """
+        Retoma um fluxo interceptado com novos dados
+        """
+        if flow_id in self.pending_flows:
+            flow = self.pending_flows[flow_id]
+
+            # Atualiza headers
+            try:
+                # mitmproxy espera bytes internamente para headers
+                flow.request.headers.clear()
+                for key, value in headers.items():
+                    # Garante que chave e valor sejam bytes
+                    k = key.encode("utf-8") if isinstance(key, str) else key
+                    v = value.encode("utf-8") if isinstance(value, str) else value
+                    flow.request.headers[k] = v
+            except Exception as e:
+                logger.error(f"Erro ao atualizar headers no resume: {e}")
+
+            # Atualiza body
+            try:
+                # set_text lida com a codificação internamente se for string
+                flow.request.set_text(body)
+                
+                # RECALCULA CONTENT-LENGTH: Importante para evitar 400 Bad Request
+                if "Content-Length" in flow.request.headers:
+                    flow.request.headers["Content-Length"] = str(len(flow.request.content))
+            except Exception as e:
+                logger.error(f"Erro ao atualizar body no resume: {e}")
+
+            flow.resume()
+            del self.pending_flows[flow_id]
+            return True
+        return False
 
     # =========================
     # PROCESS RESPONSE

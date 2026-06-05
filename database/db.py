@@ -125,6 +125,10 @@ class TrafficLog(TrafficBase):
     headers = Column(SQLText)
     payload = Column(SQLText)
 
+    # Novas colunas para Interceptação
+    flow_id = Column(String, nullable=True)
+    is_intercepted = Column(Boolean, default=False)
+
 
 # =========================================================
 # ============== CONFIG DATABASE ==========================
@@ -561,6 +565,26 @@ def init_db():
     TrafficBase.metadata.create_all(
         bind=traffic_engine
     )
+
+    # Migração manual para colunas novas no banco TEMP (sqlite create_all não altera tabelas)
+    try:
+        with traffic_engine.connect() as conn:
+            # Verifica se flow_id existe
+            from sqlalchemy import text
+            columns = conn.execute(text("PRAGMA table_info(traffic_logs)")).fetchall()
+            column_names = [c[1] for c in columns]
+            
+            if "flow_id" not in column_names:
+                conn.execute(text("ALTER TABLE traffic_logs ADD COLUMN flow_id TEXT"))
+                logger.info("Coluna 'flow_id' adicionada com sucesso.")
+            
+            if "is_intercepted" not in column_names:
+                conn.execute(text("ALTER TABLE traffic_logs ADD COLUMN is_intercepted BOOLEAN DEFAULT 0"))
+                logger.info("Coluna 'is_intercepted' adicionada com sucesso.")
+            
+            conn.commit()
+    except Exception as e:
+        logger.warning(f"Aviso na migração do banco temp: {e}")
 
     # CONFIG
     ConfigBase.metadata.create_all(

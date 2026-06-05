@@ -7,6 +7,7 @@ import customtkinter as ctk
 
 from configs import azul_hexadecimal, inspector_window, table, white
 from database import TrafficLog, TrafficSessionLocal
+from .interceptor.intercept_ui import InterceptWindow
 
 logger = logging.getLogger(__name__)
 
@@ -284,17 +285,38 @@ class MonitorFrame(ctk.CTkFrame):
                 textbox.configure(state="disabled")
 
             # --------------------------------------------------
-            # Botão Fechar (Nova Funcionalidade)
+            # Botões de Ação
             # --------------------------------------------------
+            action_frame = ctk.CTkFrame(win, fg_color="transparent")
+            action_frame.pack(pady=10)
+
+            if getattr(log, "is_intercepted", False) and log.flow_id:
+                intercept_btn = ctk.CTkButton(
+                    action_frame,
+                    text="Interceptar / Editar",
+                    command=lambda: InterceptWindow(
+                        self, 
+                        {
+                            "flow_id": log.flow_id,
+                            "host": log.host,
+                            "headers": log.headers,
+                            "payload": log.payload
+                        },
+                        self.controller.core.resume_flow if self.controller else None
+                    ),
+                    fg_color="#f39c12",
+                    hover_color="#d35400",
+                )
+                intercept_btn.pack(side="left", padx=5)
+
             close_btn = ctk.CTkButton(
-                win,
+                action_frame,
                 text="Fechar Inspecionador",
                 command=win.destroy,
                 fg_color="#c0392b",
                 hover_color="#96281b",
             )
-            # Fica fora da área das Tabs, sempre acessível no fundo da janela
-            close_btn.pack(pady=10)
+            close_btn.pack(side="left", padx=5)
 
         finally:
             db.close()

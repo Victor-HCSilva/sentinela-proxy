@@ -56,19 +56,30 @@ class SettingsFrame(ctk.CTkFrame):
         )
         self.theme_switch.grid(row=1, column=1, pady=10, sticky="w")
 
-        if theme_value == "Light":
-            self.theme_switch.select()
-        else:
-            self.theme_switch.deselect()
+        # Interceptação Global
+        ctk.CTkLabel(options_grid, text="Interceptação Global:").grid(
+            row=2, column=0, pady=10, padx=(0, 20), sticky="w"
+        )
 
-        self._toggle_theme_state()
+        self.intercept_switch = ctk.CTkSwitch(
+            options_grid, text="Desativado", command=self._toggle_intercept_state
+        )
+        self.intercept_switch.grid(row=2, column=1, pady=10, sticky="w")
+        
+        if self.controller and hasattr(self.controller.core, "intercept_all"):
+            if self.controller.core.intercept_all:
+                self.intercept_switch.select()
+                self.intercept_switch.configure(text="Ativado")
+            else:
+                self.intercept_switch.deselect()
+                self.intercept_switch.configure(text="Desativado")
 
         ctk.CTkButton(
             options_grid,
             text="Confirmar alterações",
             fg_color=green_hexadecimal,
             command=self.apply_settings,
-        ).grid(row=2, column=0, columnspan=2, pady=(20, 10), sticky="w")
+        ).grid(row=3, column=0, columnspan=2, pady=(20, 10), sticky="w")
 
         self._pending_theme = "Dark" if self.theme_switch.get() else "Light"
 
@@ -77,6 +88,17 @@ class SettingsFrame(ctk.CTkFrame):
 
     def refresh_mgmt_list(self):
         pass  # Implementar depois
+
+    def _toggle_intercept_state(self):
+        state = self.intercept_switch.get()
+        if state:
+            self.intercept_switch.configure(text="Ativado")
+            if self.controller and hasattr(self.controller.core, "intercept_all"):
+                self.controller.core.intercept_all = True
+        else:
+            self.intercept_switch.configure(text="Desativado")
+            if self.controller and hasattr(self.controller.core, "intercept_all"):
+                self.controller.core.intercept_all = False
 
     def _toggle_theme_state(self):
         pass  # Implementar depois
