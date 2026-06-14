@@ -26,6 +26,7 @@ ctk_button_labels = {
     "login": "Enter",
     "settings": "Settings",
     "settings_confirmation": "Save",
+    "exit": "Fechar aplicação",
 }
 
 auth_window = {"auth_title": "Sentinela Auth", "window_size": "300x200"}

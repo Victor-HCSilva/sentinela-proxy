@@ -2,11 +2,10 @@ import logging
 import threading
 
 import customtkinter as ctk
-import psutil  # <- IMPORTANTE! Faltava isso no original
+import psutil
 from sqlalchemy import text
 
-# Importe suas telas separadas (ajuste o caminho de acordo com seu projeto)
-from application import (  # Exemplo
+from application import (
     ConfigData,
     DashboardFrame,
     Kill,
@@ -54,6 +53,7 @@ class App(ctk.CTk):
         self.update_loop()
 
     def setup_sidebar(self):
+        # Definição de janelas
         self.sidebar_frame = ctk.CTkFrame(self, width=200, corner_radius=0)
         self.sidebar_frame.grid(row=0, column=0, sticky="nsew")
 
@@ -70,16 +70,12 @@ class App(ctk.CTk):
             command=lambda: self.select_frame_by_name("dashboard"),
         )
 
-        self.btn_dash.pack(pady=10, padx=20)
-
         self.btn_monitor = ctk.CTkButton(
             self.sidebar_frame,
             text=ctk_button_labels.get("monitor"),
             height=40,
             command=lambda: self.select_frame_by_name("monitor"),
         )
-
-        self.btn_monitor.pack(pady=10, padx=20)
 
         self.btn_kill = ctk.CTkButton(
             self.sidebar_frame,
@@ -88,8 +84,13 @@ class App(ctk.CTk):
             hover_color="#7b241c",
             command=self.kill_manager.kill_browsers,
         )
-
-        self.btn_kill.pack(side="bottom", pady=30, padx=20)
+        self.exit_btn = ctk.CTkButton(
+            self.sidebar_frame,
+            text=ctk_button_labels.get("exit"),
+            fg_color=azul_hexadecimal,
+            hover_color="#7b241c",
+            command=self.on_close,
+        )
 
         self.settings = ctk.CTkButton(
             self.sidebar_frame,
@@ -97,6 +98,12 @@ class App(ctk.CTk):
             height=40,
             command=lambda: self.select_frame_by_name("settings"),
         )
+
+        self.exit_btn.pack(side="bottom", pady=30, padx=20)
+        self.btn_kill.pack(side="bottom", pady=30, padx=20)
+
+        self.btn_monitor.pack(pady=10, padx=20)
+        self.btn_dash.pack(pady=10, padx=20)
         self.settings.pack(pady=10, padx=20)
 
     def select_frame_by_name(self, name):
