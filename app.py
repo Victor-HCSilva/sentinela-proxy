@@ -46,11 +46,11 @@ class App(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.title(app_config.get("app_name"))
         self.geometry(app_config.get("window_size", "1100x850"))
-        
+
         # Aplicar tema inicial
         if hasattr(self.core, "theme") and self.core.theme:
             ctk.set_appearance_mode(self.core.theme.value.lower())
-            
+
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
         self.setup_sidebar()

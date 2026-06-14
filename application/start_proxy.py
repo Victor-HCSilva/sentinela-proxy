@@ -3,17 +3,15 @@ import logging
 import os
 
 from mitmproxy.options import Options
-from mitmproxy.tools.dump import DumpMaster
+from mitmproxy.tools.web.master import WebMaster
 from sqlalchemy import select
 
-from configs import listen_host, listen_port
+from configs import listen_host, listen_port, web_host, web_port
 from database import ConfigSessionLocal, ExcludeHeader
 
 from .sentinela import SentinelAddon
 
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +30,14 @@ async def start_proxy(core):
     # =========================
     # CONFIG MITMPROXY
     # =========================
-    opts = Options(listen_host=listen_host, listen_port=listen_port, mode=["regular"])
+    opts = Options(
+        listen_host=listen_host,
+        listen_port=listen_port,
+        mode=["regular"],
+    )
 
-    master = DumpMaster(opts)
+    master = WebMaster(opts)
+    master.options.update(web_host=web_host, web_port=web_port)
 
     # salva referência global
     core.proxy_master = master
@@ -74,9 +77,7 @@ async def start_proxy(core):
     # =========================
     # ADDON
     # =========================
-    master.addons.add(
-        SentinelAddon(content=content, headers_to_pop=headers_to_pop, core=core)
-    )
+    master.addons.add(SentinelAddon(content=content, headers_to_pop=headers_to_pop, core=core))
 
     # =========================
     # RUN
@@ -93,7 +94,7 @@ async def start_proxy(core):
         logger.exception(f"Erro no proxy: {e}")
 
     finally:
-        logger.info("Encerrando DumpMaster...")
+        logger.info("Encerrando WebMaster...")
 
         try:
             master.shutdown()

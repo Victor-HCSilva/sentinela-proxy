@@ -72,6 +72,9 @@ class NetworkCore(ctk.CTkFrame):
     # PROCESS REQUEST
     # =========================
     def process_flow(self, flow: http.HTTPFlow):
+        if not flow.request.pretty_host:
+            return
+
         host = flow.request.pretty_host
 
         # Engine principal
@@ -145,7 +148,7 @@ class NetworkCore(ctk.CTkFrame):
             try:
                 # set_text lida com a codificação internamente se for string
                 flow.request.set_text(body)
-                
+
                 # RECALCULA CONTENT-LENGTH: Importante para evitar 400 Bad Request
                 if "Content-Length" in flow.request.headers:
                     flow.request.headers["Content-Length"] = str(len(flow.request.content))
@@ -187,4 +190,3 @@ class NetworkCore(ctk.CTkFrame):
 
         except Exception as e:
             logger.error(f"Erro ao encerrar proxy: {e}")
-

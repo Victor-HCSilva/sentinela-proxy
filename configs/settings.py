@@ -106,6 +106,10 @@ table = {
 listen_host = "0.0.0.0"
 listen_port = 8080
 
+# porta do painel web
+web_host = "0.0.0.0"
+web_port = 8081
+
 # perfil falso
 fake_infos = {
     "header": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Brave/120.0.0.0",
