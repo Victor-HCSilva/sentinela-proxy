@@ -1,7 +1,7 @@
 import customtkinter as ctk
-
-from configs.settings import green_hexadecimal  # TODO: colors.py
-from database import ConfigSessionLocal, Configuration
+from tkinter import messagebox
+from configs.settings import green_hexadecimal
+from database import ConfigSessionLocal, Configuration, Theme
 
 
 class SettingsFrame(ctk.CTkFrame):
@@ -11,30 +11,23 @@ class SettingsFrame(ctk.CTkFrame):
 
         self.controller = controller
         self.setup_ui()
-        self.setup_management_tab()
-        self.refresh_mgmt_list()
 
     def setup_ui(self):
-        # 1. TÍTULO
-        # ctk.CTkLabel(
-        #     self, # <- Note que é "self". Ele é colado na própria classe!
-        #     text="Configurações do Sistema",
-        #     font=ctk.CTkFont(size=24, weight="bold"),
-        # ).pack(pady=(20, 10))
-
-        # 2. FRAME DE OPÇÕES GERAIS (Topo)
+        # 1. FRAME DE OPÇÕES GERAIS (Topo)
         options_frame = ctk.CTkFrame(self)
         options_frame.pack(pady=10, padx=20, fill="x")
 
         # ===== CARREGAR CONFIG DO BANCO =====
         db = ConfigSessionLocal()
-        _ = db.query(Configuration).filter_by(id=1234).first()
+        config = db.query(Configuration).filter_by(id=1234).first()
         db.close()
 
-        # Mock provisório para testar a UI
-        traffic_value = 100
-        theme_value = "Dark"
-        theme_value = "Light"
+        if config:
+            traffic_value = config.traffic_visible
+            theme_value = config.theme.value
+        else:
+            traffic_value = 100
+            theme_value = "Dark"
 
         options_grid = ctk.CTkFrame(options_frame, fg_color="transparent")
         options_grid.pack(pady=15, padx=20, anchor="w")
@@ -52,9 +45,14 @@ class SettingsFrame(ctk.CTkFrame):
         )
 
         self.theme_switch = ctk.CTkSwitch(
-            options_grid, text="Ativado", command=self._toggle_theme_state
+            options_grid, text="Ativado" if theme_value == "Dark" else "Desativado", 
+            command=self._toggle_theme_state
         )
         self.theme_switch.grid(row=1, column=1, pady=10, sticky="w")
+        if theme_value == "Dark":
+            self.theme_switch.select()
+        else:
+            self.theme_switch.deselect()
 
         # Interceptação Global
         ctk.CTkLabel(options_grid, text="Interceptação Global:").grid(
@@ -81,14 +79,6 @@ class SettingsFrame(ctk.CTkFrame):
             command=self.apply_settings,
         ).grid(row=3, column=0, columnspan=2, pady=(20, 10), sticky="w")
 
-        self._pending_theme = "Dark" if self.theme_switch.get() else "Light"
-
-    def setup_management_tab(self):
-        pass  # Implementar depois
-
-    def refresh_mgmt_list(self):
-        pass  # Implementar depois
-
     def _toggle_intercept_state(self):
         state = self.intercept_switch.get()
         if state:
@@ -101,7 +91,41 @@ class SettingsFrame(ctk.CTkFrame):
                 self.controller.core.intercept_all = False
 
     def _toggle_theme_state(self):
-        pass  # Implementar depois
+        state = self.theme_switch.get()
+        if state:
+            self.theme_switch.configure(text="Ativado")
+            ctk.set_appearance_mode("dark")
+        else:
+            self.theme_switch.configure(text="Desativado")
+            ctk.set_appearance_mode("light")
 
     def apply_settings(self):
-        pass  # Implementar depois
+        try:
+            traffic = int(self.traffic_entry.get())
+        except ValueError:
+            messagebox.showerror("Erro", "Tráfego visível deve ser um número inteiro.")
+            return
+
+        theme_val = Theme.DARK if self.theme_switch.get() else Theme.LIGHT
+        
+        db = ConfigSessionLocal()
+        try:
+            config = db.query(Configuration).filter_by(id=1234).first()
+            if not config:
+                config = Configuration(id=1234)
+                db.add(config)
+            
+            config.traffic_visible = traffic
+            config.theme = theme_val
+            db.commit()
+            
+            # Atualiza o core
+            if self.controller and hasattr(self.controller, "core"):
+                self.controller.core.load_configs()
+            
+            messagebox.showinfo("Sucesso", "Configurações aplicadas com sucesso!")
+        except Exception as e:
+            db.rollback()
+            messagebox.showerror("Erro", f"Erro ao salvar configurações: {e}")
+        finally:
+            db.close()
